@@ -1,0 +1,7 @@
+node_modules/
+data/
+.env
+*.log
+.wwebjs_auth/
+public/index.html
+public/js/

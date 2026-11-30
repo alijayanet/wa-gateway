@@ -1,0 +1,42 @@
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h3 class="card-title">Riwayat Pesan (200 Terbaru)</h3>
+    <form action="/logs/clear" method="POST" onsubmit="return confirm('Hapus semua riwayat pesan?')">
+      <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash mr-1"></i> Bersihkan Log</button>
+    </form>
+  </div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover text-nowrap">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Device</th>
+          <th>Arah</th>
+          <th>Tujuan / Pengirim</th>
+          <th>Tipe</th>
+          <th>Konten</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (logs.length === 0) { %>
+          <tr><td colspan="7" class="text-center text-muted py-4">Belum ada riwayat pesan.</td></tr>
+        <% } %>
+        <% logs.forEach(l => { %>
+          <tr>
+            <td><%= l.created_at %></td>
+            <td><code><%= l.device_phone || '-' %></code></td>
+            <td><span class="badge badge-<%= l.direction === 'outbound' ? 'primary' : 'secondary' %>"><%= l.direction %></span></td>
+            <td><%= l.recipient_or_sender %></td>
+            <td><%= l.message_type %></td>
+            <td style="max-width: 280px; overflow: hidden; text-overflow: ellipsis;"><%= l.content %></td>
+            <td>
+              <span class="badge badge-<%= l.status === 'failed' ? 'danger' : 'success' %>"><%= l.status %></span>
+              <% if (l.error_message) { %><small class="text-danger ml-1"><%= l.error_message %></small><% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

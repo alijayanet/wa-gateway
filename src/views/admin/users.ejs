@@ -1,0 +1,53 @@
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Daftar Pengguna</h3>
+  </div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover text-nowrap">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nama</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Device</th>
+          <th>Pesan</th>
+          <th>Max Device</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% users.forEach(u => { %>
+          <tr>
+            <td><%= u.id %></td>
+            <td><%= u.name %></td>
+            <td><%= u.email %></td>
+            <td><span class="badge badge-<%= u.role === 'admin' ? 'danger' : 'info' %>"><%= u.role %></span></td>
+            <td><%= u.device_count %></td>
+            <td><%= u.message_count %></td>
+            <form action="/admin/users/<%= u.id %>/update" method="POST">
+              <td>
+                <input type="number" name="max_devices" value="<%= u.max_devices %>" min="0" class="form-control form-control-sm" style="width:80px;">
+              </td>
+              <td>
+                <select name="is_active" class="form-control form-control-sm" style="width:110px;">
+                  <option value="1" <%= u.is_active ? 'selected' : '' %>>Aktif</option>
+                  <option value="0" <%= !u.is_active ? 'selected' : '' %>>Nonaktif</option>
+                </select>
+              </td>
+              <td>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save"></i></button>
+            </form>
+                <% if (u.id !== user.id) { %>
+                  <form action="/admin/users/<%= u.id %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Hapus user ini beserta semua datanya?')">
+                    <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+                  </form>
+                <% } %>
+              </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

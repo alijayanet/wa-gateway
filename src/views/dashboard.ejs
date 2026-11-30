@@ -1,0 +1,79 @@
+<div class="row">
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-info">
+      <div class="inner">
+        <h3><%= stats.devicesTotal %> <small style="font-size: 1rem;">/ <%= user.max_devices %></small></h3>
+        <p>Total Device</p>
+      </div>
+      <div class="icon"><i class="fas fa-mobile-alt"></i></div>
+      <a href="/devices" class="small-box-footer">Kelola Device <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-success">
+      <div class="inner">
+        <h3><%= stats.devicesConnected %></h3>
+        <p>Device Terhubung</p>
+      </div>
+      <div class="icon"><i class="fas fa-wifi"></i></div>
+      <a href="/devices" class="small-box-footer">Lihat Status <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-warning">
+      <div class="inner">
+        <h3><%= stats.contactsTotal %></h3>
+        <p>Kontak Phonebook</p>
+      </div>
+      <div class="icon"><i class="fas fa-address-book"></i></div>
+      <a href="/phonebook" class="small-box-footer">Buka Phonebook <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+  <div class="col-lg-3 col-6">
+    <div class="small-box bg-primary">
+      <div class="inner">
+        <h3><%= stats.messagesSent %></h3>
+        <p>Pesan Terkirim</p>
+      </div>
+      <div class="icon"><i class="fas fa-paper-plane"></i></div>
+      <a href="/logs" class="small-box-footer">Riwayat Pesan <i class="fas fa-arrow-circle-right"></i></a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">Aktivitas Pesan Terbaru</h3>
+  </div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover text-nowrap">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Device</th>
+          <th>Arah</th>
+          <th>Tujuan / Pengirim</th>
+          <th>Tipe</th>
+          <th>Isi</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (recentLogs.length === 0) { %>
+          <tr><td colspan="7" class="text-center text-muted py-4">Belum ada aktivitas pesan.</td></tr>
+        <% } %>
+        <% recentLogs.forEach(log => { %>
+          <tr>
+            <td><%= log.created_at %></td>
+            <td><%= log.device_phone || '-' %></td>
+            <td><span class="badge badge-<%= log.direction === 'outbound' ? 'primary' : 'secondary' %>"><%= log.direction %></span></td>
+            <td><%= log.recipient_or_sender %></td>
+            <td><%= log.message_type %></td>
+            <td style="max-width: 260px; overflow: hidden; text-overflow: ellipsis;"><%= log.content %></td>
+            <td><span class="badge badge-<%= log.status === 'failed' ? 'danger' : 'success' %>"><%= log.status %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

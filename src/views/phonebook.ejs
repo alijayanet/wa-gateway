@@ -1,0 +1,170 @@
+<div class="row">
+  <div class="col-md-4">
+    <div class="card card-primary">
+      <div class="card-header"><h3 class="card-title">Buat Tag / Grup Kontak</h3></div>
+      <form action="/phonebook/tags" method="POST">
+        <div class="card-body">
+          <div class="input-group">
+            <input type="text" name="name" class="form-control" placeholder="Nama Tag / Grup" required>
+            <div class="input-group-append">
+              <button type="submit" class="btn btn-primary">Tambah</button>
+            </div>
+          </div>
+        </div>
+      </form>
+      <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+          <li class="list-group-item d-flex justify-content-between align-items-center <%= !selectedTagId ? 'bg-light font-weight-bold' : '' %>">
+            <a href="/phonebook">Semua Kontak</a>
+          </li>
+          <% tags.forEach(t => { %>
+            <li class="list-group-item d-flex justify-content-between align-items-center <%= selectedTagId === t.id ? 'bg-light font-weight-bold' : '' %>">
+              <a href="/phonebook?tag_id=<%= t.id %>"><%= t.name %> (<%= t.contact_count %>)</a>
+              <form action="/phonebook/tags/<%= t.id %>/delete" method="POST" onsubmit="return confirm('Hapus tag dan semua kontaknya?')">
+                <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+              </form>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card card-info">
+      <div class="card-header"><h3 class="card-title">Ambil Grup WhatsApp</h3></div>
+      <form action="/phonebook/fetch-groups" method="POST">
+        <div class="card-body">
+          <div class="form-group">
+            <select name="device_id" class="form-control" required>
+              <% if (connectedDevices.length === 0) { %>
+                <option value="">-- Tidak ada device Connected --</option>
+              <% } %>
+              <% connectedDevices.forEach(d => { %>
+                <option value="<%= d.id %>"><%= d.name %> (<%= d.phone %>)</option>
+              <% }) %>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-info btn-block" <%= connectedDevices.length === 0 ? 'disabled' : '' %>>
+            <i class="fas fa-sync mr-1"></i> Fetch Groups
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="card-title">Daftar Kontak</h3>
+        <div>
+          <a href="/phonebook/export<%= selectedTagId ? '?tag_id=' + selectedTagId : '' %>" class="btn btn-sm btn-success">
+            <i class="fas fa-download mr-1"></i> Export CSV
+          </a>
+          <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#addContactModal">
+            <i class="fas fa-plus mr-1"></i> Tambah Kontak
+          </button>
+          <button class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#importCsvModal">
+            <i class="fas fa-upload mr-1"></i> Import CSV
+          </button>
+        </div>
+      </div>
+      <div class="card-body table-responsive p-0">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Nomor / JID</th>
+              <th>Tag</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (contacts.length === 0) { %>
+              <tr><td colspan="4" class="text-center text-muted py-4">Belum ada kontak.</td></tr>
+            <% } %>
+            <% contacts.forEach(c => { %>
+              <tr>
+                <td><%= c.name %></td>
+                <td><code><%= c.phone %></code></td>
+                <td><span class="badge badge-secondary"><%= c.tag_name || '-' %></span></td>
+                <td>
+                  <form action="/phonebook/contacts/<%= c.id %>/delete" method="POST">
+                    <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Contact Modal -->
+<div class="modal fade" id="addContactModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="/phonebook/contacts" method="POST">
+        <div class="modal-header">
+          <h5 class="modal-title">Tambah Kontak</h5>
+          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Tag / Grup</label>
+            <select name="tag_id" class="form-control">
+              <option value="">-- Tanpa Tag --</option>
+              <% tags.forEach(t => { %>
+                <option value="<%= t.id %>" <%= selectedTagId === t.id ? 'selected' : '' %>><%= t.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nama</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Nomor WhatsApp</label>
+            <input type="text" name="phone" class="form-control" placeholder="6281234567890" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Import CSV Modal -->
+<div class="modal fade" id="importCsvModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="/phonebook/contacts/import" method="POST" enctype="multipart/form-data">
+        <div class="modal-header">
+          <h5 class="modal-title">Import Kontak dari CSV</h5>
+          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small">Format CSV 2 kolom: <code>nama,nomor</code> (baris header opsional).</p>
+          <div class="form-group">
+            <label>Masukkan ke Tag</label>
+            <select name="tag_id" class="form-control">
+              <option value="">-- Tanpa Tag --</option>
+              <% tags.forEach(t => { %>
+                <option value="<%= t.id %>" <%= selectedTagId === t.id ? 'selected' : '' %>><%= t.name %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>File CSV</label>
+            <input type="file" name="csv_file" accept=".csv,.txt" class="form-control-file" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Import</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

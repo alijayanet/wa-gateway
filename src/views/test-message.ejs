@@ -1,0 +1,113 @@
+<div class="row">
+  <div class="col-md-8">
+    <div class="card card-primary">
+      <div class="card-header"><h3 class="card-title">Kirim Pesan Test</h3></div>
+      <form action="/test-message" method="POST">
+        <div class="card-body">
+          <div class="form-group">
+            <label>Pilih Device Terhubung</label>
+            <select name="device_id" class="form-control" required>
+              <% if (devices.length === 0) { %>
+                <option value="">-- Tidak ada device yang Connected --</option>
+              <% } %>
+              <% devices.forEach(d => { %>
+                <option value="<%= d.id %>"><%= d.name %> (<%= d.phone %>)</option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nomor Tujuan / ID Grup</label>
+            <input type="text" name="to" class="form-control" placeholder="6281234567890 atau 120363xxx@g.us" required>
+          </div>
+          <div class="form-group">
+            <label>Tipe Pesan</label>
+            <select name="type" id="msgTypeSelect" class="form-control" onchange="toggleMsgFields()">
+              <option value="text">Text</option>
+              <option value="media">Media (URL Gambar / Video / Dokumen)</option>
+              <option value="location">Location</option>
+              <option value="vcard">vCard (Kontak)</option>
+              <option value="poll">Poll</option>
+            </select>
+          </div>
+
+          <div id="field-text" class="msg-field">
+            <div class="form-group">
+              <label>Isi Pesan</label>
+              <textarea name="message" class="form-control" rows="4" placeholder="Halo, ini pesan test dari WA Gateway!"></textarea>
+            </div>
+          </div>
+
+          <div id="field-media" class="msg-field d-none">
+            <div class="form-group">
+              <label>URL Media</label>
+              <input type="url" name="media" class="form-control" placeholder="https://example.com/image.jpg">
+            </div>
+            <div class="form-group">
+              <label>Caption (Opsional)</label>
+              <textarea name="caption" class="form-control" rows="2"></textarea>
+            </div>
+          </div>
+
+          <div id="field-location" class="msg-field d-none">
+            <div class="row">
+              <div class="col-md-6 form-group">
+                <label>Latitude</label>
+                <input type="text" name="latitude" class="form-control" placeholder="-6.200000">
+              </div>
+              <div class="col-md-6 form-group">
+                <label>Longitude</label>
+                <input type="text" name="longitude" class="form-control" placeholder="106.816666">
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Nama Lokasi (Opsional)</label>
+              <input type="text" name="name" class="form-control">
+            </div>
+            <div class="form-group">
+              <label>Alamat (Opsional)</label>
+              <input type="text" name="address" class="form-control">
+            </div>
+          </div>
+
+          <div id="field-vcard" class="msg-field d-none">
+            <div class="form-group">
+              <label>Nama Lengkap</label>
+              <input type="text" name="fullName" class="form-control" placeholder="Budi Santoso">
+            </div>
+            <div class="form-group">
+              <label>Nomor Telepon</label>
+              <input type="text" name="phoneNumber" class="form-control" placeholder="6281234567890">
+            </div>
+          </div>
+
+          <div id="field-poll" class="msg-field d-none">
+            <div class="form-group">
+              <label>Pertanyaan Poll</label>
+              <input type="text" name="name" class="form-control" placeholder="Pilih menu makan siang?">
+            </div>
+            <div class="form-group">
+              <label>Opsi Jawaban (pisahkan dengan koma)</label>
+              <input type="text" name="values" class="form-control" placeholder="Nasi Goreng, Mie Ayam, Bakso">
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button type="submit" class="btn btn-primary" <%= devices.length === 0 ? 'disabled' : '' %>>
+            <i class="fas fa-paper-plane mr-1"></i> Kirim Pesan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<% pageScripts = `
+<script>
+  function toggleMsgFields() {
+    const val = document.getElementById('msgTypeSelect').value;
+    document.querySelectorAll('.msg-field').forEach(el => el.classList.add('d-none'));
+    const target = document.getElementById('field-' + val);
+    if (target) target.classList.remove('d-none');
+  }
+</script>
+` %>

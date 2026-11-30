@@ -1,0 +1,60 @@
+<div class="row">
+  <div class="col-md-6">
+    <div class="card card-primary">
+      <div class="card-header"><h3 class="card-title">Informasi Akun & API Key</h3></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label>Nama</label>
+          <input type="text" class="form-control" value="<%= user.name %>" readonly>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="text" class="form-control" value="<%= user.email %>" readonly>
+        </div>
+        <div class="form-group">
+          <label>Batas Maksimal Device</label>
+          <input type="text" class="form-control" value="<%= user.max_devices %> device" readonly>
+        </div>
+        <div class="form-group">
+          <label>API Key</label>
+          <div class="input-group">
+            <input type="text" id="apiKeyInput" class="form-control font-weight-bold" value="<%= user.api_key %>" readonly>
+            <div class="input-group-append">
+              <button class="btn btn-outline-secondary" type="button" onclick="navigator.clipboard.writeText(document.getElementById('apiKeyInput').value)">
+                <i class="fas fa-copy"></i> Copy
+              </button>
+            </div>
+          </div>
+        </div>
+        <form action="/profile/regenerate-key" method="POST" onsubmit="return confirm('Generate API Key baru? API Key lama tidak akan berlaku lagi.')">
+          <button type="submit" class="btn btn-warning"><i class="fas fa-sync-alt mr-1"></i> Generate Ulang API Key</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card card-secondary">
+      <div class="card-header"><h3 class="card-title">Ganti Password</h3></div>
+      <form action="/profile/password" method="POST">
+        <div class="card-body">
+          <div class="form-group">
+            <label>Password Saat Ini</label>
+            <input type="password" name="current_password" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Password Baru</label>
+            <input type="password" name="new_password" class="form-control" minlength="6" required>
+          </div>
+          <div class="form-group">
+            <label>Konfirmasi Password Baru</label>
+            <input type="password" name="new_password_confirmation" class="form-control" minlength="6" required>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button type="submit" class="btn btn-primary">Simpan Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

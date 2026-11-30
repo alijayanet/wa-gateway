@@ -1,0 +1,93 @@
+<div class="row">
+  <div class="col-md-4">
+    <div class="card card-primary">
+      <div class="card-header"><h3 class="card-title">Tambah Auto Reply</h3></div>
+      <form action="/autoreplies" method="POST" enctype="multipart/form-data">
+        <div class="card-body">
+          <div class="form-group">
+            <label>Device</label>
+            <select name="device_id" class="form-control" required>
+              <% devices.forEach(d => { %>
+                <option value="<%= d.id %>"><%= d.name %> (<%= d.phone %>)</option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Keyword</label>
+            <input type="text" name="keyword" class="form-control" placeholder="Contoh: info, harga, halo" required>
+          </div>
+          <div class="form-group">
+            <label>Tipe Pencocokan</label>
+            <select name="match_type" class="form-control">
+              <option value="contain">Mengandung Kata (Contain)</option>
+              <option value="equal">Sama Persis (Equal)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tipe Balasan</label>
+            <select name="reply_type" class="form-control">
+              <option value="text">Teks</option>
+              <option value="media">Media + Caption</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Isi Balasan / Caption</label>
+            <textarea name="reply_text" class="form-control" rows="3" placeholder="Tulis balasan otomatis..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>File Media (Jika tipe Media)</label>
+            <input type="file" name="media" class="form-control-file">
+          </div>
+        </div>
+        <div class="card-footer">
+          <button type="submit" class="btn btn-primary" <%= devices.length === 0 ? 'disabled' : '' %>>Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Daftar Aturan Auto Reply</h3></div>
+      <div class="card-body table-responsive p-0">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>Device</th>
+              <th>Keyword</th>
+              <th>Match</th>
+              <th>Balasan</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (autoreplies.length === 0) { %>
+              <tr><td colspan="6" class="text-center text-muted py-4">Belum ada aturan auto-reply.</td></tr>
+            <% } %>
+            <% autoreplies.forEach(a => { %>
+              <tr>
+                <td><small><%= a.device_name %><br><code><%= a.device_phone %></code></small></td>
+                <td><strong><%= a.keyword %></strong></td>
+                <td><span class="badge badge-info"><%= a.match_type %></span></td>
+                <td style="max-width: 240px;"><%= a.reply_text || '[Media]' %></td>
+                <td>
+                  <form action="/autoreplies/<%= a.id %>/toggle" method="POST">
+                    <button type="submit" class="btn btn-xs btn-<%= a.is_active ? 'success' : 'secondary' %>">
+                      <%= a.is_active ? 'Aktif' : 'Nonaktif' %>
+                    </button>
+                  </form>
+                </td>
+                <td>
+                  <form action="/autoreplies/<%= a.id %>/delete" method="POST" onsubmit="return confirm('Hapus aturan ini?')">
+                    <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

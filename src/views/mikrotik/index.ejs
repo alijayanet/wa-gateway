@@ -1,0 +1,411 @@
+<ul class="nav nav-tabs mb-3" id="mikrotikMainTabs" role="tablist">
+  <li class="nav-item">
+    <a class="nav-link active" data-toggle="tab" href="#tab-routers" role="tab">
+      <i class="fas fa-server mr-1"></i> Daftar Router &amp; Log
+    </a>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" data-toggle="tab" href="#tab-scripts" role="tab">
+      <i class="fas fa-code mr-1"></i> Script Monitoring PPPoE (<code>/tool fetch</code>)
+    </a>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="tab-routers" role="tabpanel">
+<div class="row mb-3">
+  <div class="col-12 d-flex justify-content-between align-items-center">
+    <h5 class="m-0">Daftar Router MikroTik (ROS 6 & ROS 7)</h5>
+    <button class="btn btn-primary" data-toggle="modal" data-target="#addRouterModal">
+      <i class="fas fa-plus mr-1"></i> Tambah Router
+    </button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>Host / Port</th>
+          <th>ROS</th>
+          <th>Status</th>
+          <th>Notif WA</th>
+          <th>Polling</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (routers.length === 0) { %>
+          <tr><td colspan="7" class="text-center text-muted py-4">Belum ada router MikroTik. Klik "Tambah Router" untuk memulai.</td></tr>
+        <% } %>
+        <% routers.forEach(r => { %>
+          <tr>
+            <td><strong><%= r.name %></strong><br><small class="text-muted">User: <%= r.username %></small></td>
+            <td><code><%= r.host %>:<%= r.port %></code> <%= r.use_tls ? '<span class="badge badge-info">TLS</span>' : '' %></td>
+            <td><span class="badge badge-secondary"><%= r.ros_version === 'auto' ? 'Auto' : 'ROS v' + r.ros_version %></span></td>
+            <td>
+              <% if (r.last_status === 'online') { %>
+                <span class="badge badge-success">Online</span>
+              <% } else if (r.last_status === 'offline') { %>
+                <span class="badge badge-danger">Offline</span>
+              <% } else { %>
+                <span class="badge badge-warning">Unknown</span>
+              <% } %>
+            </td>
+            <td>
+              <small>
+                <%= r.device_phone ? r.device_phone : '-' %> &rarr;
+                <code><%= r.notify_target || '-' %></code>
+              </small>
+            </td>
+            <td>
+              <span class="badge badge-<%= r.poll_enabled ? 'success' : 'secondary' %>">
+                <%= r.poll_enabled ? 'Aktif (30s)' : 'Off' %>
+              </span>
+            </td>
+            <td class="text-nowrap">
+              <a href="/mikrotik/routers/<%= r.id %>" class="btn btn-sm btn-primary">
+                <i class="fas fa-sliders-h"></i> Kelola
+              </a>
+              <form action="/mikrotik/routers/<%= r.id %>/test" method="POST" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-info" title="Test Koneksi"><i class="fas fa-plug"></i></button>
+              </form>
+              <button class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#editRouterModal<%= r.id %>" title="Pengaturan">
+                <i class="fas fa-cog"></i>
+              </button>
+              <form action="/mikrotik/routers/<%= r.id %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Hapus router ini?')">
+                <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+
+          <!-- Edit Router Modal -->
+          <div class="modal fade" id="editRouterModal<%= r.id %>" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <form action="/mikrotik/routers/<%= r.id %>/update" method="POST">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Pengaturan <%= r.name %></h5>
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="form-group">
+                      <label>Nama Router</label>
+                      <input type="text" name="name" class="form-control" value="<%= r.name %>" required>
+                    </div>
+                    <div class="row">
+                      <div class="col-8 form-group">
+                        <label>Host / IP</label>
+                        <input type="text" name="host" class="form-control" value="<%= r.host %>" required>
+                      </div>
+                      <div class="col-4 form-group">
+                        <label>Port API</label>
+                        <input type="number" name="port" class="form-control" value="<%= r.port %>" required>
+                      </div>
+                    </div>
+                    <div class="row">
+                      <div class="col-6 form-group">
+                        <label>Username API</label>
+                        <input type="text" name="username" class="form-control" value="<%= r.username %>" required>
+                      </div>
+                      <div class="col-6 form-group">
+                        <label>Password Baru (Opsional)</label>
+                        <input type="password" name="password" class="form-control" placeholder="Kosongkan jika tidak diubah">
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label>Device WA Pengirim Notif</label>
+                      <select name="device_id" class="form-control">
+                        <option value="">-- Tidak dipilih --</option>
+                        <% devices.forEach(d => { %>
+                          <option value="<%= d.id %>" <%= r.device_id === d.id ? 'selected' : '' %>><%= d.name %> (<%= d.phone %>)</option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label>Nomor / ID Grup WA Penerima Notif</label>
+                      <input type="text" name="notify_target" class="form-control" value="<%= r.notify_target || '' %>" placeholder="6281234567890 atau 120363xxx@g.us">
+                    </div>
+                    <div class="form-group">
+                      <label>Nama Profile Isolir PPPoE di MikroTik</label>
+                      <input type="text" name="isolir_profile" class="form-control" value="<%= r.isolir_profile || 'ISOLIR' %>" placeholder="ISOLIR" required>
+                    </div>
+                    <div class="custom-control custom-switch mb-2">
+                      <input type="checkbox" class="custom-control-input" id="tls<%= r.id %>" name="use_tls" value="1" <%= r.use_tls ? 'checked' : '' %>>
+                      <label class="custom-control-label" for="tls<%= r.id %>">Gunakan API-SSL (TLS / Port 8729)</label>
+                    </div>
+                    <div class="custom-control custom-switch mb-2">
+                      <input type="checkbox" class="custom-control-input" id="poll<%= r.id %>" name="poll_enabled" value="1" <%= r.poll_enabled ? 'checked' : '' %>>
+                      <label class="custom-control-label" for="poll<%= r.id %>">Polling Otomatis PPPoE & Status (30 detik)</label>
+                    </div>
+                    <div class="custom-control custom-switch mb-2">
+                      <input type="checkbox" class="custom-control-input" id="login<%= r.id %>" name="notify_pppoe_login" value="1" <%= r.notify_pppoe_login ? 'checked' : '' %>>
+                      <label class="custom-control-label" for="login<%= r.id %>">Notif WA saat PPPoE Login</label>
+                    </div>
+                    <div class="custom-control custom-switch">
+                      <input type="checkbox" class="custom-control-input" id="logout<%= r.id %>" name="notify_pppoe_logout" value="1" <%= r.notify_pppoe_logout ? 'checked' : '' %>>
+                      <label class="custom-control-label" for="logout<%= r.id %>">Notif WA saat PPPoE Logout</label>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Event Logs -->
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Log Event MikroTik & PPPoE Terbaru</h3></div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-sm table-hover">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Router</th>
+          <th>Event</th>
+          <th>User</th>
+          <th>Detail</th>
+          <th>WA Notif</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (events.length === 0) { %>
+          <tr><td colspan="6" class="text-center text-muted py-3">Belum ada log event.</td></tr>
+        <% } %>
+        <% events.forEach(e => { %>
+          <tr>
+            <td><%= e.created_at %></td>
+            <td><%= e.router_name %></td>
+            <td>
+              <% const evBadge = e.event_type === 'pppoe_login' || e.event_type === 'router_up' ? 'success' : 'danger'; %>
+              <span class="badge badge-<%= evBadge %>"><%= e.event_type %></span>
+            </td>
+            <td><code><%= e.username || '-' %></code></td>
+            <td><%= e.details %></td>
+            <td><span class="badge badge-<%= e.notified ? 'primary' : 'secondary' %>"><%= e.notified ? 'Terkirim' : 'Tidak' %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Router Modal -->
+<div class="modal fade" id="addRouterModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="/mikrotik/routers" method="POST">
+        <div class="modal-header">
+          <h5 class="modal-title">Tambah Router MikroTik</h5>
+          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Nama Router</label>
+            <input type="text" name="name" class="form-control" placeholder="MikroTik Pusat" required>
+          </div>
+          <div class="row">
+            <div class="col-8 form-group">
+              <label>Host / IP Address</label>
+              <input type="text" name="host" class="form-control" placeholder="192.168.88.1 atau vpn.domain.com" required>
+            </div>
+            <div class="col-4 form-group">
+              <label>Port API</label>
+              <input type="number" name="port" class="form-control" value="8728" required>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-6 form-group">
+              <label>Username API</label>
+              <input type="text" name="username" class="form-control" placeholder="admin" required>
+            </div>
+            <div class="col-6 form-group">
+              <label>Password</label>
+              <input type="password" name="password" class="form-control">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Device WA Pengirim Notif (Opsional)</label>
+            <select name="device_id" class="form-control">
+              <option value="">-- Pilih Device WA --</option>
+              <% devices.forEach(d => { %>
+                <option value="<%= d.id %>"><%= d.name %> (<%= d.phone %>)</option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nomor / ID Grup WA Penerima Notif</label>
+            <input type="text" name="notify_target" class="form-control" placeholder="6281234567890 atau 120363xxx@g.us">
+          </div>
+          <div class="form-group">
+            <label>Nama Profile Isolir PPPoE di MikroTik</label>
+            <input type="text" name="isolir_profile" class="form-control" value="ISOLIR" required>
+          </div>
+          <div class="custom-control custom-switch">
+            <input type="checkbox" class="custom-control-input" id="addTls" name="use_tls" value="1">
+            <label class="custom-control-label" for="addTls">Gunakan API-SSL (TLS / Port 8729)</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Simpan Router</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+  </div><!-- /#tab-routers -->
+
+  <div class="tab-pane fade" id="tab-scripts" role="tabpanel">
+    <div class="card card-info">
+      <div class="card-header">
+        <h3 class="card-title">Generator Script PPPoE Login &amp; Logout (ROS 6 &amp; ROS 7)</h3>
+      </div>
+      <div class="card-body">
+        <p class="text-muted">
+          Tempelkan script ini di <b>PPP &rarr; Profiles &rarr; (pilih profile) &rarr; tab Scripts</b> pada MikroTik.
+          URL aplikasi dan API Key Anda sudah terisi otomatis — bisa langsung kirim notifikasi WhatsApp via <code>/tool fetch</code> tanpa perlu membuka port API MikroTik.
+        </p>
+
+        <div class="row">
+          <div class="col-md-4 form-group">
+            <label>URL Aplikasi (Otomatis)</label>
+            <input type="text" id="scBaseUrl" class="form-control" value="<%= baseUrl %>" oninput="buildMikrotikScripts()">
+          </div>
+          <div class="col-md-4 form-group">
+            <label>API Key Anda (Otomatis)</label>
+            <input type="text" id="scApiKey" class="form-control" value="<%= user.api_key %>" oninput="buildMikrotikScripts()">
+          </div>
+          <div class="col-md-4 form-group">
+            <label>Device WA Pengirim</label>
+            <select id="scSender" class="form-control" onchange="buildMikrotikScripts()">
+              <% if (devices.length === 0) { %>
+                <option value="6281234567890">Belum ada device (isi manual)</option>
+              <% } %>
+              <% devices.forEach(d => { %>
+                <option value="<%= d.phone %>"><%= d.name %> (<%= d.phone %>) - <%= d.status %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-md-6 form-group">
+            <label>Nomor / ID Grup WA Tujuan Notif</label>
+            <input type="text" id="scTarget" class="form-control" placeholder="6281234567890 atau 120363xxx@g.us" oninput="buildMikrotikScripts()">
+          </div>
+          <div class="col-md-6 form-group">
+            <label>Nama ISP / Footer (Powered by)</label>
+            <input type="text" id="scRouterName" class="form-control" value="PT. ALIJAYA DIGITAL NETWORK" oninput="buildMikrotikScripts()">
+          </div>
+        </div>
+
+        <hr>
+
+        <div class="form-group">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="m-0">Script <code>On Up</code> (PPPoE Login)</label>
+            <button type="button" class="btn btn-xs btn-outline-primary" onclick="copyScript('scOnUp', this)">
+              <i class="fas fa-copy mr-1"></i> Copy On Up
+            </button>
+          </div>
+          <textarea id="scOnUp" class="form-control bg-dark text-light font-weight-normal" rows="12" readonly style="font-family: monospace; font-size: 0.85rem;"></textarea>
+        </div>
+
+        <div class="form-group mb-0">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="m-0">Script <code>On Down</code> (PPPoE Logout)</label>
+            <button type="button" class="btn btn-xs btn-outline-primary" onclick="copyScript('scOnDown', this)">
+              <i class="fas fa-copy mr-1"></i> Copy On Down
+            </button>
+          </div>
+          <textarea id="scOnDown" class="form-control bg-dark text-light font-weight-normal" rows="12" readonly style="font-family: monospace; font-size: 0.85rem;"></textarea>
+        </div>
+      </div>
+    </div>
+  </div><!-- /#tab-scripts -->
+</div>
+
+<% pageScripts = `
+<script>
+  function buildMikrotikScripts() {
+    const baseUrl = (document.getElementById('scBaseUrl').value || '').trim().replace(/\\/+$/, '');
+    const apiKey = (document.getElementById('scApiKey').value || '').trim();
+    const sender = (document.getElementById('scSender').value || '6281234567890').trim();
+    const target = (document.getElementById('scTarget').value || '6289876543210').trim();
+    const footerName = (document.getElementById('scRouterName').value || 'WA Gateway').trim();
+
+    const makeScript = (isUp) => {
+      const headerLine = isUp ? '\\\\E2\\\\9C\\\\85 *TERHUBUNG KEMBALI*' : '\\\\E2\\\\9D\\\\8C *TERPUTUS / LOGOUT*';
+      const activeLookup = isUp
+        ? ':local ips [/ppp active get [find name=$nama] address];\\n:local caller [/ppp active get [find name=$nama] caller-id];'
+        : ':local ips $"remote-address";\\n:local caller $"caller-id";';
+
+      return [
+        ':local nama "$user";',
+        activeLookup,
+        ':local un [/ppp secret get [find name=$nama] name];',
+        ':local pw [/ppp secret get [find name=$nama] password];',
+        ':local serv [/ppp secret get [find name=$nama] service];',
+        ':local profile [/ppp secret get [find name=$nama] profile];',
+        ':local date "$[/system clock get date] $[/system clock get time]";',
+        ':local secret [/ppp secret print count];',
+        ':local status value="";',
+        ':foreach pppuser in=[/ppp secret find] do={',
+        '  :local pppname [/ppp secret get $pppuser name];',
+        '  :do {',
+        '    :local tmp [/ppp active get [find where name="$pppname"]];',
+        '  } on-error={',
+        '    :set status value=($status.$pppname.",%0A");',
+        '  }',
+        '};',
+        ':local kodeprofile [/ppp profile get [find name=$profile] comment];',
+        ':local active [/ppp active print count];',
+        ':local terputus ($secret - $active);',
+        '/tool fetch http-method=post http-data="api_key=' + apiKey + '&sender=' + sender + '&number=' + target + '&message=' + headerLine,
+        '============================',
+        '\\\\E2\\\\8F\\\\B0 *$date*',
+        '============================',
+        '*INFO LAYANAN*',
+        '\\\\F0\\\\9F\\\\91\\\\A5 Nama  : *$nama*',
+        '\\\\F0\\\\9F\\\\94\\\\A3 Kode  : *$kodeprofile*',
+        '\\\\F0\\\\9F\\\\93\\\\A6 Paket : *$profile*',
+        '',
+        '*INFO PERANGKAT*',
+        '\\\\F0\\\\9F\\\\94\\\\90 Username : *$un*',
+        '\\\\F0\\\\9F\\\\94\\\\90 Password : *$pw*',
+        '\\\\F0\\\\9F\\\\93\\\\8C Services : *$serv*',
+        '\\\\F0\\\\9F\\\\86\\\\94 IP Address : *$ips*',
+        '\\\\E2\\\\93\\\\82 MAC Address : *$caller*',
+        '',
+        '============================',
+        '*$secret* Total Secret',
+        '*$active* Total Active',
+        '============================',
+        'User Terputus *($terputus)*:',
+        '*$status*',
+        '_Powered by,_',
+        '*' + footerName + '*" url="' + baseUrl + '/api/send-message" check-certificate=no keep-result=no http-header-field="Content-Type: application/x-www-form-urlencoded; charset=UTF-8";'
+      ].join('\\n');
+    };
+
+    document.getElementById('scOnUp').value = makeScript(true);
+    document.getElementById('scOnDown').value = makeScript(false);
+  }
+
+  function copyScript(elId, btn) {
+    const el = document.getElementById(elId);
+    navigator.clipboard.writeText(el.value);
+    const oldHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-check mr-1"></i> Tersalin!';
+    setTimeout(() => { btn.innerHTML = oldHtml; }, 1500);
+  }
+
+  document.addEventListener('DOMContentLoaded', buildMikrotikScripts);
+</script>
+` %>

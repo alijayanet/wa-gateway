@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> | <%= appName %></title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700&display=fallback">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
+  <style>
+    .qr-box img { max-width: 260px; border: 1px solid #dee2e6; border-radius: 8px; padding: 8px; background: #fff; }
+    .code-badge { font-family: monospace; font-size: 1.5rem; letter-spacing: 3px; }
+  </style>
+</head>
+<body class="hold-transition sidebar-mini layout-fixed">
+<div class="wrapper">
+  <!-- Navbar -->
+  <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+    <ul class="navbar-nav">
+      <li class="nav-item">
+        <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
+      </li>
+      <li class="nav-item d-none d-sm-inline-block">
+        <span class="nav-link font-weight-bold"><%= title %></span>
+      </li>
+    </ul>
+    <ul class="navbar-nav ml-auto">
+      <li class="nav-item dropdown">
+        <a class="nav-link" data-toggle="dropdown" href="#">
+          <i class="far fa-user mr-1"></i> <%= user ? user.name : '' %>
+          <% if (user && user.role === 'admin') { %>
+            <span class="badge badge-danger ml-1">Admin</span>
+          <% } %>
+        </a>
+        <div class="dropdown-menu dropdown-menu-right">
+          <a href="/profile" class="dropdown-item"><i class="fas fa-key mr-2"></i> Profil & API Key</a>
+          <div class="dropdown-divider"></div>
+          <form action="/logout" method="POST" class="m-0">
+            <button type="submit" class="dropdown-item text-danger"><i class="fas fa-sign-out-alt mr-2"></i> Logout</button>
+          </form>
+        </div>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Sidebar -->
+  <aside class="main-sidebar sidebar-dark-primary elevation-4">
+    <a href="/dashboard" class="brand-link">
+      <i class="fab fa-whatsapp text-success ml-3 mr-2" style="font-size: 1.4rem;"></i>
+      <span class="brand-text font-weight-light"><%= appName %></span>
+    </a>
+
+    <div class="sidebar">
+      <nav class="mt-2">
+        <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
+          <li class="nav-item">
+            <a href="/dashboard" class="nav-link <%= activeMenu === 'dashboard' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-tachometer-alt"></i>
+              <p>Dashboard</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/devices" class="nav-link <%= activeMenu === 'devices' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-mobile-alt"></i>
+              <p>Devices</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/test-message" class="nav-link <%= activeMenu === 'test-message' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-paper-plane"></i>
+              <p>Test Kirim Pesan</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/autoreplies" class="nav-link <%= activeMenu === 'autoreplies' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-robot"></i>
+              <p>Auto Reply</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/phonebook" class="nav-link <%= activeMenu === 'phonebook' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-address-book"></i>
+              <p>Phonebook</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/campaigns" class="nav-link <%= activeMenu === 'campaigns' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-bullhorn"></i>
+              <p>Campaign / Blast</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/logs" class="nav-link <%= activeMenu === 'logs' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-history"></i>
+              <p>Riwayat Pesan</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/mikrotik" class="nav-link <%= activeMenu === 'mikrotik' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-server"></i>
+              <p>MikroTik (ROS 6/7)</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/api-docs" class="nav-link <%= activeMenu === 'api-docs' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-code"></i>
+              <p>REST API Docs</p>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="/profile" class="nav-link <%= activeMenu === 'profile' ? 'active' : '' %>">
+              <i class="nav-icon fas fa-user-cog"></i>
+              <p>Profil & API Key</p>
+            </a>
+          </li>
+
+          <% if (user && user.role === 'admin') { %>
+            <li class="nav-header">ADMINISTRATOR</li>
+            <li class="nav-item">
+              <a href="/admin/users" class="nav-link <%= activeMenu === 'admin-users' ? 'active' : '' %>">
+                <i class="nav-icon fas fa-users"></i>
+                <p>Manajemen User</p>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a href="/admin/settings" class="nav-link <%= activeMenu === 'admin-settings' ? 'active' : '' %>">
+                <i class="nav-icon fas fa-cogs"></i>
+                <p>Pengaturan Sistem</p>
+              </a>
+            </li>
+          <% } %>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+
+  <!-- Content Wrapper -->
+  <div class="content-wrapper">
+    <section class="content-header">
+      <div class="container-fluid">
+        <% if (flash) { %>
+          <div class="alert alert-<%= flash.type %> alert-dismissible fade show" role="alert">
+            <%= flash.message %>
+            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="content">
+      <div class="container-fluid">
+        <%- body %>
+      </div>
+    </section>
+  </div>
+
+  <footer class="main-footer text-sm">
+    <strong><%= appName %></strong> &mdash; SQLite + Node.js Edition.
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.6.2/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<%- typeof pageScripts !== 'undefined' ? pageScripts : '' %>
+</body>
+</html>

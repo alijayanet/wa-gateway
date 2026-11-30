@@ -1,0 +1,78 @@
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card card-primary">
+      <div class="card-header">
+        <h3 class="card-title">
+          <%= mode === 'pairing' ? 'Hubungkan dengan Pairing Code' : 'Scan QR Code WhatsApp' %>
+          &mdash; <code><%= device.phone %></code>
+        </h3>
+      </div>
+      <div class="card-body text-center">
+        <p class="mb-3">
+          Status saat ini:
+          <span id="waStatusBadge" class="badge badge-warning"><%= device.status %></span>
+        </p>
+
+        <div id="waContentArea" class="qr-box my-4">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="text-muted mt-2">Menghubungkan ke server WhatsApp...</p>
+        </div>
+
+        <div id="waErrorBox" class="alert alert-danger d-none"></div>
+
+        <div class="mt-3">
+          <a href="/devices" class="btn btn-secondary"><i class="fas fa-arrow-left mr-1"></i> Kembali ke Devices</a>
+          <% if (mode === 'qr') { %>
+            <a href="/devices/<%= device.phone %>/scan?mode=pairing" class="btn btn-outline-info">Gunakan Pairing Code</a>
+          <% } else { %>
+            <a href="/devices/<%= device.phone %>/scan?mode=qr" class="btn btn-outline-success">Gunakan QR Code</a>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% pageScripts = `
+<script>
+  (function() {
+    const phone = "${device.phone}";
+    const mode = "${mode}";
+    const socket = io();
+    const statusBadge = document.getElementById('waStatusBadge');
+    const contentArea = document.getElementById('waContentArea');
+    const errorBox = document.getElementById('waErrorBox');
+
+    socket.on('connect', () => {
+      socket.emit('device:join', { phone, mode });
+    });
+
+    socket.on('wa:qr', (data) => {
+      if (data.phone !== phone) return;
+      errorBox.classList.add('d-none');
+      contentArea.innerHTML = '<img src="' + data.qrDataUrl + '" alt="QR Code" /><p class="text-muted mt-2">Buka WhatsApp > Perangkat Tertaut > Tautkan Perangkat</p>';
+    });
+
+    socket.on('wa:pairing', (data) => {
+      if (data.phone !== phone) return;
+      errorBox.classList.add('d-none');
+      contentArea.innerHTML = '<div class="p-3 bg-light rounded border"><span class="code-badge font-weight-bold text-primary">' + data.code + '</span></div><p class="text-muted mt-2">Masukkan kode di WhatsApp > Perangkat Tertaut > Tautkan dengan nomor telepon</p>';
+    });
+
+    socket.on('wa:status', (data) => {
+      if (data.phone !== phone) return;
+      statusBadge.textContent = data.status;
+      statusBadge.className = 'badge badge-' + (data.status === 'Connected' ? 'success' : (data.status === 'Connecting' ? 'warning' : 'danger'));
+      if (data.status === 'Connected') {
+        contentArea.innerHTML = '<div class="text-success"><i class="fas fa-check-circle fa-4x mb-2"></i><h5>WhatsApp Terhubung!</h5></div>';
+      }
+    });
+
+    socket.on('wa:error', (data) => {
+      if (data.phone !== phone) return;
+      errorBox.textContent = data.message;
+      errorBox.classList.remove('d-none');
+    });
+  })();
+</script>
+` %>

@@ -1,0 +1,75 @@
+<div class="card card-info">
+  <div class="card-header"><h3 class="card-title">Autentikasi API</h3></div>
+  <div class="card-body">
+    <p>Sertakan <code>api_key</code> di body JSON, query string, atau header <code>x-api-key</code>.</p>
+    <p class="mb-0">API Key Anda: <code class="font-weight-bold"><%= user.api_key %></code></p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">1. Kirim Pesan Teks (<code>POST /api/send-message</code>)</h3></div>
+  <div class="card-body">
+    <pre class="bg-dark text-light p-3 rounded">curl -X POST "<%= baseUrl %>/api/send-message" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: <%= user.api_key %>" \
+  -d '{
+    "sender": "6281234567890",
+    "number": "6289876543210",
+    "message": "Halo dari WA Gateway!"
+  }'</pre>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">2. Kirim Media (<code>POST /api/send-media</code>)</h3></div>
+  <div class="card-body">
+    <pre class="bg-dark text-light p-3 rounded">curl -X POST "<%= baseUrl %>/api/send-media" \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: <%= user.api_key %>" \
+  -d '{
+    "sender": "6281234567890",
+    "number": "6289876543210",
+    "url": "https://example.com/gambar.jpg",
+    "caption": "Ini caption media"
+  }'</pre>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">3. Endpoint Lainnya</h3></div>
+  <div class="card-body table-responsive p-0">
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th>Endpoint</th>
+          <th>Method</th>
+          <th>Parameter Wajib</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>/api/send-location</code></td><td>POST / GET</td><td><code>sender, number, latitude, longitude</code> (+ opsional <code>name, address</code>)</td></tr>
+        <tr><td><code>/api/send-vcard</code></td><td>POST / GET</td><td><code>sender, number, fullName, phoneNumber</code> (+ opsional <code>org</code>)</td></tr>
+        <tr><td><code>/api/send-poll</code></td><td>POST / GET</td><td><code>sender, number, name, values</code> (array atau koma)</td></tr>
+        <tr><td><code>/api/check-number</code></td><td>POST / GET</td><td><code>sender, number</code></td></tr>
+        <tr><td><code>/api/groups</code></td><td>GET</td><td><code>sender</code></td></tr>
+        <tr><td><code>/api/devices</code></td><td>GET</td><td><code>-</code> (hanya <code>api_key</code>)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h3 class="card-title">4. Format Payload Webhook Pesan Masuk</h3></div>
+  <div class="card-body">
+    <p>Jika Device memiliki <b>Webhook URL</b>, setiap pesan masuk akan dikirim via <code>POST</code> JSON:</p>
+    <pre class="bg-dark text-light p-3 rounded">{
+  "device": "6281234567890",
+  "from": "6289876543210",
+  "remoteJid": "6289876543210@s.whatsapp.net",
+  "pushName": "Budi",
+  "message": "Halo admin",
+  "timestamp": 1732900000,
+  "isGroup": false
+}</pre>
+  </div>
+</div>

@@ -1,0 +1,15 @@
+[Unit]
+Description=WA Gateway (Node.js + SQLite)
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+WorkingDirectory=/var/www/wa-gateway
+ExecStart=/usr/bin/node /var/www/wa-gateway/server.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

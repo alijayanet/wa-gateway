@@ -1,0 +1,119 @@
+<div class="row">
+  <div class="col-md-4">
+    <div class="card card-primary">
+      <div class="card-header"><h3 class="card-title">Buat Campaign / Blast</h3></div>
+      <form action="/campaigns" method="POST" enctype="multipart/form-data">
+        <div class="card-body">
+          <div class="form-group">
+            <label>Nama Campaign</label>
+            <input type="text" name="name" class="form-control" placeholder="Promo Awal Bulan" required>
+          </div>
+          <div class="form-group">
+            <label>Device Pengirim</label>
+            <select name="device_id" class="form-control" required>
+              <% devices.forEach(d => { %>
+                <option value="<%= d.id %>"><%= d.name %> (<%= d.phone %>) - <%= d.status %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Target Tag Phonebook</label>
+            <select name="tag_id" class="form-control" required>
+              <% tags.forEach(t => { %>
+                <option value="<%= t.id %>"><%= t.name %> (<%= t.contact_count %> kontak)</option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tipe Pesan</label>
+            <select name="message_type" class="form-control">
+              <option value="text">Teks</option>
+              <option value="media">Media + Caption</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Isi Pesan (gunakan <code>{name}</code> untuk nama kontak)</label>
+            <textarea name="message_text" class="form-control" rows="4" placeholder="Halo {name}, ada info terbaru untuk Anda!"></textarea>
+          </div>
+          <div class="form-group">
+            <label>File Media (Jika tipe Media)</label>
+            <input type="file" name="media" class="form-control-file">
+          </div>
+          <div class="row">
+            <div class="col-6 form-group">
+              <label>Delay (detik)</label>
+              <input type="number" name="delay_seconds" class="form-control" min="1" value="5">
+            </div>
+            <div class="col-6 form-group">
+              <label>Jadwal (Opsional)</label>
+              <input type="datetime-local" name="scheduled_at" class="form-control">
+            </div>
+          </div>
+        </div>
+        <div class="card-footer">
+          <button type="submit" class="btn btn-primary btn-block" <%= (devices.length === 0 || tags.length === 0) ? 'disabled' : '' %>>
+            <i class="fas fa-rocket mr-1"></i> Mulai / Jadwalkan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Daftar Campaign</h3></div>
+      <div class="card-body table-responsive p-0">
+        <table class="table table-hover">
+          <thead>
+            <tr>
+              <th>Campaign</th>
+              <th>Device</th>
+              <th>Target</th>
+              <th>Progress</th>
+              <th>Status</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% if (campaigns.length === 0) { %>
+              <tr><td colspan="6" class="text-center text-muted py-4">Belum ada campaign.</td></tr>
+            <% } %>
+            <% campaigns.forEach(c => { %>
+              <tr>
+                <td>
+                  <strong><%= c.name %></strong><br>
+                  <small class="text-muted">Jadwal: <%= c.scheduled_at %></small>
+                </td>
+                <td><code><%= c.device_phone || '-' %></code></td>
+                <td><%= c.tag_name || '-' %></td>
+                <td>
+                  <span class="text-success"><%= c.sent_count %></span> /
+                  <span class="text-danger"><%= c.failed_count %></span> /
+                  <b><%= c.total_count %></b>
+                </td>
+                <td>
+                  <% const badge = c.status === 'completed' ? 'success' : (c.status === 'processing' ? 'primary' : (c.status === 'paused' ? 'warning' : 'secondary')); %>
+                  <span class="badge badge-<%= badge %>"><%= c.status %></span>
+                </td>
+                <td class="text-nowrap">
+                  <% if (c.status === 'pending' || c.status === 'processing') { %>
+                    <form action="/campaigns/<%= c.id %>/pause" method="POST" class="d-inline">
+                      <button type="submit" class="btn btn-xs btn-warning"><i class="fas fa-pause"></i></button>
+                    </form>
+                  <% } else if (c.status === 'paused') { %>
+                    <form action="/campaigns/<%= c.id %>/resume" method="POST" class="d-inline">
+                      <button type="submit" class="btn btn-xs btn-success"><i class="fas fa-play"></i></button>
+                    </form>
+                  <% } %>
+                  <form action="/campaigns/<%= c.id %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Hapus campaign ini?')">
+                    <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

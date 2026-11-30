@@ -1,0 +1,52 @@
+<div class="card">
+  <div class="card-body register-card-body">
+    <p class="login-box-msg">Daftar akun baru (Gratis)</p>
+    <form action="/register" method="POST">
+      <div class="input-group mb-3">
+        <input type="text" name="name" class="form-control" placeholder="Nama Lengkap" required autofocus>
+        <div class="input-group-append">
+          <div class="input-group-text"><span class="fas fa-user"></span></div>
+        </div>
+      </div>
+      <div class="input-group mb-3">
+        <input type="email" name="email" class="form-control" placeholder="Email" required>
+        <div class="input-group-append">
+          <div class="input-group-text"><span class="fas fa-envelope"></span></div>
+        </div>
+      </div>
+      <div class="input-group mb-3">
+        <input type="password" id="regPassword" name="password" class="form-control" placeholder="Password (min. 6 karakter)" minlength="6" autocomplete="new-password" required>
+        <div class="input-group-append">
+          <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('regPassword', this)" tabindex="-1"><i class="fas fa-eye"></i></button>
+        </div>
+      </div>
+      <div class="input-group mb-3">
+        <input type="password" id="regConfirm" name="password_confirmation" class="form-control" placeholder="Konfirmasi Password" minlength="6" autocomplete="new-password" required>
+        <div class="input-group-append">
+          <button type="button" class="btn btn-outline-secondary" onclick="togglePwd('regConfirm', this)" tabindex="-1"><i class="fas fa-eye"></i></button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-12">
+          <button type="submit" class="btn btn-success btn-block">Daftar</button>
+        </div>
+      </div>
+    </form>
+    <p class="mt-3 mb-0 text-center">
+      <a href="/login">Sudah punya akun? Login</a>
+    </p>
+  </div>
+</div>
+<script>
+  function togglePwd(id, btn) {
+    const inp = document.getElementById(id);
+    const icon = btn.querySelector('i');
+    if (inp.type === 'password') {
+      inp.type = 'text';
+      icon.classList.replace('fa-eye', 'fa-eye-slash');
+    } else {
+      inp.type = 'password';
+      icon.classList.replace('fa-eye-slash', 'fa-eye');
+    }
+  }
+</script>

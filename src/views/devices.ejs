@@ -1,0 +1,146 @@
+<div class="row mb-3">
+  <div class="col-12 d-flex justify-content-between align-items-center">
+    <h5 class="m-0">Kuota Device: <b><%= devices.length %> / <%= user.max_devices %></b></h5>
+    <button class="btn btn-primary" data-toggle="modal" data-target="#addDeviceModal">
+      <i class="fas fa-plus mr-1"></i> Tambah Device
+    </button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body table-responsive p-0">
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>Nama</th>
+          <th>Nomor</th>
+          <th>Status</th>
+          <th>Webhook URL</th>
+          <th>Opsi</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (devices.length === 0) { %>
+          <tr><td colspan="6" class="text-center text-muted py-4">Belum ada device. Klik "Tambah Device" untuk memulai.</td></tr>
+        <% } %>
+        <% devices.forEach(d => { %>
+          <tr>
+            <td><strong><%= d.name %></strong></td>
+            <td><code><%= d.phone %></code></td>
+            <td>
+              <% if (d.status === 'Connected') { %>
+                <span class="badge badge-success">Connected</span>
+              <% } else if (d.status === 'Connecting') { %>
+                <span class="badge badge-warning">Connecting</span>
+              <% } else { %>
+                <span class="badge badge-danger">Disconnected</span>
+              <% } %>
+            </td>
+            <td style="max-width: 220px; overflow: hidden; text-overflow: ellipsis;"><%= d.webhook_url || '-' %></td>
+            <td>
+              <small class="text-muted">
+                Delay: <%= d.delay_seconds %>s |
+                Read: <%= d.auto_read ? 'On' : 'Off' %> |
+                Typing: <%= d.typing_indicator ? 'On' : 'Off' %> |
+                Reject Call: <%= d.auto_reject_call ? 'On' : 'Off' %>
+              </small>
+            </td>
+            <td class="text-nowrap">
+              <% if (d.status !== 'Connected') { %>
+                <a href="/devices/<%= d.phone %>/scan?mode=qr" class="btn btn-sm btn-success" title="Scan QR">
+                  <i class="fas fa-qrcode"></i> QR
+                </a>
+                <a href="/devices/<%= d.phone %>/scan?mode=pairing" class="btn btn-sm btn-info" title="Pairing Code">
+                  <i class="fas fa-key"></i> Code
+                </a>
+              <% } else { %>
+                <form action="/devices/<%= d.id %>/logout" method="POST" class="d-inline" onsubmit="return confirm('Putuskan sesi WhatsApp device ini?')">
+                  <button type="submit" class="btn btn-sm btn-warning"><i class="fas fa-unlink"></i> Logout</button>
+                </form>
+              <% } %>
+              <button class="btn btn-sm btn-secondary" data-toggle="modal" data-target="#settingsModal<%= d.id %>">
+                <i class="fas fa-cog"></i>
+              </button>
+              <form action="/devices/<%= d.id %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Hapus device ini permanen?')">
+                <button type="submit" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+              </form>
+            </td>
+          </tr>
+
+          <!-- Modal Settings -->
+          <div class="modal fade" id="settingsModal<%= d.id %>" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+                <form action="/devices/<%= d.id %>/settings" method="POST">
+                  <div class="modal-header">
+                    <h5 class="modal-title">Pengaturan <%= d.name %> (<%= d.phone %>)</h5>
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="form-group">
+                      <label>Webhook URL (Opsional)</label>
+                      <input type="url" name="webhook_url" class="form-control" value="<%= d.webhook_url || '' %>" placeholder="https://domainanda.com/webhook">
+                    </div>
+                    <div class="form-group">
+                      <label>Delay Kirim (detik)</label>
+                      <input type="number" name="delay_seconds" class="form-control" min="0" value="<%= d.delay_seconds %>">
+                    </div>
+                    <div class="custom-control custom-switch mb-2">
+                      <input type="checkbox" class="custom-control-input" id="read<%= d.id %>" name="auto_read" value="1" <%= d.auto_read ? 'checked' : '' %>>
+                      <label class="custom-control-label" for="read<%= d.id %>">Auto Read Pesan Masuk</label>
+                    </div>
+                    <div class="custom-control custom-switch mb-2">
+                      <input type="checkbox" class="custom-control-input" id="typing<%= d.id %>" name="typing_indicator" value="1" <%= d.typing_indicator ? 'checked' : '' %>>
+                      <label class="custom-control-label" for="typing<%= d.id %>">Tampilkan Indikator Mengetik (Typing)</label>
+                    </div>
+                    <div class="custom-control custom-switch">
+                      <input type="checkbox" class="custom-control-input" id="reject<%= d.id %>" name="auto_reject_call" value="1" <%= d.auto_reject_call ? 'checked' : '' %>>
+                      <label class="custom-control-label" for="reject<%= d.id %>">Auto Reject Panggilan Masuk</label>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Device Modal -->
+<div class="modal fade" id="addDeviceModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="/devices" method="POST">
+        <div class="modal-header">
+          <h5 class="modal-title">Tambah Device Baru</h5>
+          <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Nama Device</label>
+            <input type="text" name="name" class="form-control" placeholder="Contoh: CS Utama" required>
+          </div>
+          <div class="form-group">
+            <label>Nomor WhatsApp (Format Internasional)</label>
+            <input type="text" name="phone" class="form-control" placeholder="Contoh: 6281234567890" required>
+          </div>
+          <div class="form-group">
+            <label>Webhook URL (Opsional)</label>
+            <input type="url" name="webhook_url" class="form-control" placeholder="https://example.com/webhook">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,313 @@
+<div class="row mb-3">
+  <div class="col-12 d-flex justify-content-between align-items-center">
+    <div>
+      <a href="/mikrotik" class="btn btn-sm btn-secondary mr-2"><i class="fas fa-arrow-left"></i> Kembali</a>
+      <span class="h5 m-0"><%= routerRow.name %> (<code><%= routerRow.host %>:<%= routerRow.port %></code>)</span>
+      <% if (overview) { %>
+        <span class="badge badge-success ml-2">ROS v<%= overview.version %></span>
+      <% } %>
+    </div>
+    <div class="btn-group">
+      <a href="/mikrotik/routers/<%= routerRow.id %>?tab=overview" class="btn btn-<%= tab === 'overview' ? 'primary' : 'outline-primary' %>">Overview</a>
+      <a href="/mikrotik/routers/<%= routerRow.id %>?tab=pppoe" class="btn btn-<%= tab === 'pppoe' ? 'primary' : 'outline-primary' %>">PPPoE</a>
+      <a href="/mikrotik/routers/<%= routerRow.id %>?tab=hotspot" class="btn btn-<%= tab === 'hotspot' ? 'primary' : 'outline-primary' %>">Hotspot</a>
+      <a href="/mikrotik/routers/<%= routerRow.id %>?tab=webhook" class="btn btn-<%= tab === 'webhook' ? 'primary' : 'outline-primary' %>">Script Notif</a>
+    </div>
+  </div>
+</div>
+
+<% if (connectError) { %>
+  <div class="alert alert-danger">
+    <strong>Gagal terhubung ke RouterOS API:</strong> <%= connectError %><br>
+    Pastikan service <code>api</code> (port <%= routerRow.port %>) aktif di <code>/ip service</code> MikroTik dan IP server ini diizinkan.
+  </div>
+<% } %>
+
+<% if (tab === 'overview' && overview) { %>
+  <div class="row">
+    <div class="col-lg-3 col-6">
+      <div class="small-box bg-info">
+        <div class="inner"><h3><%= overview.cpuLoad %>%</h3><p>CPU Load (<%= overview.boardName %>)</p></div>
+        <div class="icon"><i class="fas fa-microchip"></i></div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-6">
+      <div class="small-box bg-success">
+        <div class="inner"><h3><%= overview.pppActiveCount %></h3><p>PPPoE Active</p></div>
+        <div class="icon"><i class="fas fa-network-wired"></i></div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-6">
+      <div class="small-box bg-warning">
+        <div class="inner"><h3><%= overview.hotspotActiveCount %></h3><p>Hotspot Active</p></div>
+        <div class="icon"><i class="fas fa-wifi"></i></div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-6">
+      <div class="small-box bg-secondary">
+        <div class="inner"><h3 style="font-size:1.5rem;"><%= overview.uptime %></h3><p>Uptime (ROS <%= overview.version %>)</p></div>
+        <div class="icon"><i class="fas fa-clock"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3 class="card-title">Daftar Interface</h3></div>
+    <div class="card-body table-responsive p-0">
+      <table class="table table-sm table-hover">
+        <thead><tr><th>Nama</th><th>Tipe</th><th>MAC</th><th>Status</th></tr></thead>
+        <tbody>
+          <% overview.interfaces.forEach(iface => { %>
+            <tr>
+              <td><strong><%= iface.name %></strong></td>
+              <td><%= iface.type %></td>
+              <td><code><%= iface['mac-address'] || '-' %></code></td>
+              <td>
+                <span class="badge badge-<%= iface.running === 'true' ? 'success' : 'secondary' %>">
+                  <%= iface.running === 'true' ? 'Running' : 'Down' %>
+                </span>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% } %>
+
+<% if (tab === 'pppoe' && !connectError) { %>
+  <div class="row">
+    <div class="col-md-4">
+      <div class="card card-primary">
+        <div class="card-header"><h3 class="card-title">Tambah PPPoE Secret</h3></div>
+        <form action="/mikrotik/routers/<%= routerRow.id %>/pppoe/add" method="POST">
+          <div class="card-body">
+            <div class="form-group"><label>Username</label><input type="text" name="name" class="form-control" required></div>
+            <div class="form-group"><label>Password</label><input type="text" name="password" class="form-control" required></div>
+            <div class="form-group">
+              <label>Profile</label>
+              <select name="profile" class="form-control">
+                <% pppoe.profiles.forEach(p => { %>
+                  <option value="<%= p.name %>"><%= p.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group"><label>Komentar / Nama Pelanggan</label><input type="text" name="comment" class="form-control"></div>
+          </div>
+          <div class="card-footer"><button type="submit" class="btn btn-primary btn-block">Buat Secret</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">PPPoE Active (<%= pppoe.active.length %>)</h3></div>
+        <div class="card-body table-responsive p-0" style="max-height: 260px;">
+          <table class="table table-sm table-hover">
+            <thead><tr><th>User</th><th>IP Address</th><th>Caller ID</th><th>Uptime</th><th>Aksi</th></tr></thead>
+            <tbody>
+              <% pppoe.active.forEach(a => { %>
+                <tr>
+                  <td><strong><%= a.name %></strong></td>
+                  <td><code><%= a.address %></code></td>
+                  <td><small><%= a['caller-id'] || '-' %></small></td>
+                  <td><%= a.uptime %></td>
+                  <td>
+                    <form action="/mikrotik/routers/<%= routerRow.id %>/pppoe/kick" method="POST" class="d-inline">
+                      <input type="hidden" name="item_id" value="<%= a['.id'] %>">
+                      <button type="submit" class="btn btn-xs btn-warning">Kick</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">PPPoE Secrets (<%= pppoe.secrets.length %>)</h3></div>
+        <div class="card-body table-responsive p-0" style="max-height: 360px;">
+          <table class="table table-sm table-hover">
+            <thead><tr><th>Username</th><th>Profile</th><th>Komentar</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              <% pppoe.secrets.forEach(s => {
+                const isDis = s.disabled === 'true';
+                const isolirProf = routerRow.isolir_profile || 'ISOLIR';
+                const isIsolated = s.profile === isolirProf || Boolean(isolirMap[s.name]);
+              %>
+                <tr>
+                  <td><strong><%= s.name %></strong></td>
+                  <td>
+                    <%= s.profile %>
+                    <% if (isolirMap[s.name]) { %>
+                      <br><small class="text-muted">Asal: <%= isolirMap[s.name] %></small>
+                    <% } %>
+                  </td>
+                  <td><small><%= s.comment || '-' %></small></td>
+                  <td>
+                    <% if (isIsolated) { %>
+                      <span class="badge badge-warning">Terisolir (<%= isolirProf %>)</span>
+                    <% } else if (isDis) { %>
+                      <span class="badge badge-danger">Disabled</span>
+                    <% } else { %>
+                      <span class="badge badge-success">Active</span>
+                    <% } %>
+                  </td>
+                  <td class="text-nowrap">
+                    <% if (isIsolated) { %>
+                      <form action="/mikrotik/routers/<%= routerRow.id %>/pppoe/restore" method="POST" class="d-inline">
+                        <input type="hidden" name="item_id" value="<%= s['.id'] %>">
+                        <input type="hidden" name="secret_name" value="<%= s.name %>">
+                        <input type="hidden" name="fallback_profile" value="default">
+                        <button type="submit" class="btn btn-xs btn-success" title="Kembalikan ke profile asal & kick sesi">Buka Isolir</button>
+                      </form>
+                    <% } else { %>
+                      <form action="/mikrotik/routers/<%= routerRow.id %>/pppoe/isolir" method="POST" class="d-inline" onsubmit="return confirm('Isolir <%= s.name %> ke profile <%= isolirProf %> dan kick sesi aktifnya?')">
+                        <input type="hidden" name="item_id" value="<%= s['.id'] %>">
+                        <input type="hidden" name="secret_name" value="<%= s.name %>">
+                        <input type="hidden" name="current_profile" value="<%= s.profile || 'default' %>">
+                        <button type="submit" class="btn btn-xs btn-warning" title="Pindah ke profile <%= isolirProf %> & kick sesi">Isolir</button>
+                      </form>
+                    <% } %>
+                    <form action="/mikrotik/routers/<%= routerRow.id %>/pppoe/toggle" method="POST" class="d-inline">
+                      <input type="hidden" name="item_id" value="<%= s['.id'] %>">
+                      <input type="hidden" name="disabled" value="<%= isDis ? '0' : '1' %>">
+                      <button type="submit" class="btn btn-xs btn-<%= isDis ? 'info' : 'secondary' %>"><%= isDis ? 'Enable' : 'Disable' %></button>
+                    </form>
+                    <form action="/mikrotik/routers/<%= routerRow.id %>/pppoe/delete" method="POST" class="d-inline" onsubmit="return confirm('Hapus secret ini?')">
+                      <input type="hidden" name="item_id" value="<%= s['.id'] %>">
+                      <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+<% } %>
+
+<% if (tab === 'hotspot' && !connectError) { %>
+  <div class="row">
+    <div class="col-md-4">
+      <div class="card card-primary">
+        <div class="card-header"><h3 class="card-title">Tambah User Hotspot</h3></div>
+        <form action="/mikrotik/routers/<%= routerRow.id %>/hotspot/add" method="POST">
+          <div class="card-body">
+            <div class="form-group"><label>Username</label><input type="text" name="name" class="form-control" required></div>
+            <div class="form-group"><label>Password</label><input type="text" name="password" class="form-control" required></div>
+            <div class="form-group">
+              <label>Profile</label>
+              <select name="profile" class="form-control">
+                <% hotspot.profiles.forEach(p => { %>
+                  <option value="<%= p.name %>"><%= p.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group"><label>Limit Uptime (Opsional, mis: 1d / 02:00:00)</label><input type="text" name="limit_uptime" class="form-control"></div>
+            <div class="form-group"><label>Komentar</label><input type="text" name="comment" class="form-control"></div>
+          </div>
+          <div class="card-footer"><button type="submit" class="btn btn-primary btn-block">Buat User Hotspot</button></div>
+        </form>
+      </div>
+
+      <div class="card card-success">
+        <div class="card-header"><h3 class="card-title">Generate Voucher Massal</h3></div>
+        <form action="/mikrotik/routers/<%= routerRow.id %>/hotspot/voucher" method="POST">
+          <div class="card-body">
+            <div class="row">
+              <div class="col-6 form-group"><label>Jumlah</label><input type="number" name="count" class="form-control" value="10" min="1" max="200"></div>
+              <div class="col-6 form-group"><label>Panjang Kode</label><input type="number" name="length" class="form-control" value="6" min="4" max="12"></div>
+            </div>
+            <div class="form-group"><label>Prefix (Opsional)</label><input type="text" name="prefix" class="form-control" placeholder="V-"></div>
+            <div class="form-group">
+              <label>Profile</label>
+              <select name="profile" class="form-control">
+                <% hotspot.profiles.forEach(p => { %>
+                  <option value="<%= p.name %>"><%= p.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group"><label>Limit Uptime (Opsional)</label><input type="text" name="limit_uptime" class="form-control" placeholder="1d"></div>
+          </div>
+          <div class="card-footer"><button type="submit" class="btn btn-success btn-block">Generate Voucher</button></div>
+        </form>
+      </div>
+    </div>
+
+    <div class="col-md-8">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Hotspot Active (<%= hotspot.active.length %>)</h3></div>
+        <div class="card-body table-responsive p-0" style="max-height: 240px;">
+          <table class="table table-sm table-hover">
+            <thead><tr><th>User</th><th>IP</th><th>MAC</th><th>Uptime</th><th>Aksi</th></tr></thead>
+            <tbody>
+              <% hotspot.active.forEach(a => { %>
+                <tr>
+                  <td><strong><%= a.user %></strong></td>
+                  <td><code><%= a.address %></code></td>
+                  <td><small><%= a['mac-address'] || '-' %></small></td>
+                  <td><%= a.uptime %></td>
+                  <td>
+                    <form action="/mikrotik/routers/<%= routerRow.id %>/hotspot/kick" method="POST" class="d-inline">
+                      <input type="hidden" name="item_id" value="<%= a['.id'] %>">
+                      <button type="submit" class="btn btn-xs btn-warning">Kick</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Daftar User Hotspot (<%= hotspot.users.length %>)</h3></div>
+        <div class="card-body table-responsive p-0" style="max-height: 380px;">
+          <table class="table table-sm table-hover">
+            <thead><tr><th>Username</th><th>Password</th><th>Profile</th><th>Limit</th><th>Status</th><th>Aksi</th></tr></thead>
+            <tbody>
+              <% hotspot.users.forEach(u => { const isDis = u.disabled === 'true'; %>
+                <tr>
+                  <td><strong><%= u.name %></strong></td>
+                  <td><code><%= u.password || '-' %></code></td>
+                  <td><%= u.profile || '-' %></td>
+                  <td><%= u['limit-uptime'] || '-' %></td>
+                  <td><span class="badge badge-<%= isDis ? 'danger' : 'success' %>"><%= isDis ? 'Disabled' : 'Active' %></span></td>
+                  <td class="text-nowrap">
+                    <form action="/mikrotik/routers/<%= routerRow.id %>/hotspot/toggle" method="POST" class="d-inline">
+                      <input type="hidden" name="item_id" value="<%= u['.id'] %>">
+                      <input type="hidden" name="disabled" value="<%= isDis ? '0' : '1' %>">
+                      <button type="submit" class="btn btn-xs btn-<%= isDis ? 'success' : 'warning' %>"><%= isDis ? 'Enable' : 'Disable' %></button>
+                    </form>
+                    <form action="/mikrotik/routers/<%= routerRow.id %>/hotspot/delete" method="POST" class="d-inline" onsubmit="return confirm('Hapus user hotspot ini?')">
+                      <input type="hidden" name="item_id" value="<%= u['.id'] %>">
+                      <button type="submit" class="btn btn-xs btn-danger"><i class="fas fa-trash"></i></button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+<% } %>
+
+<% if (tab === 'webhook') { %>
+  <div class="card card-info">
+    <div class="card-header"><h3 class="card-title">Script Notifikasi Real-Time PPPoE (ROS 6 & ROS 7)</h3></div>
+    <div class="card-body">
+      <p>Selain polling otomatis tiap 30 detik, Anda bisa memasang script berikut di <b>PPP &rarr; Profiles &rarr; tab Scripts</b> di MikroTik agar notifikasi Login & Logout terkirim instan ke WhatsApp:</p>
+      <label>Script <code>On Up</code> (PPPoE Login):</label>
+      <pre class="bg-dark text-light p-3 rounded">/tool fetch url="<%= baseUrl %>/api/mikrotik/webhook?token=<%= routerRow.webhook_token %>&event=up&user=$user&ip=$"remote-address"" keep-result=no</pre>
+
+      <label>Script <code>On Down</code> (PPPoE Logout):</label>
+      <pre class="bg-dark text-light p-3 rounded">/tool fetch url="<%= baseUrl %>/api/mikrotik/webhook?token=<%= routerRow.webhook_token %>&event=down&user=$user&ip=$"remote-address"" keep-result=no</pre>
+    </div>
+  </div>
+<% } %>
