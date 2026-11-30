@@ -114,6 +114,26 @@ router.get('/profile', requireAuth, (req, res) => {
   });
 });
 
+router.post('/profile/update', requireAuth, (req, res) => {
+  const name = String(req.body.name || '').trim();
+  const email = String(req.body.email || '').trim().toLowerCase();
+
+  if (!name || !email || !email.includes('@')) {
+    setFlash(req, 'danger', 'Nama dan email yang valid wajib diisi.');
+    return res.redirect('/profile');
+  }
+
+  const used = db.prepare('SELECT id FROM users WHERE email = ? AND id != ?').get(email, req.user.id);
+  if (used) {
+    setFlash(req, 'danger', 'Email tersebut sudah digunakan oleh akun lain.');
+    return res.redirect('/profile');
+  }
+
+  db.prepare('UPDATE users SET name = ?, email = ? WHERE id = ?').run(name, email, req.user.id);
+  setFlash(req, 'success', 'Profil (Nama & Email) berhasil diperbarui.');
+  return res.redirect('/profile');
+});
+
 router.post('/profile/password', requireAuth, (req, res) => {
   const currentPassword = String(req.body.current_password || '');
   const newPassword = String(req.body.new_password || '');
