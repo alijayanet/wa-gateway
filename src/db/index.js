@@ -99,6 +99,7 @@ export function initDatabase() {
       message_text TEXT DEFAULT '',
       media_path TEXT DEFAULT '',
       delay_seconds INTEGER NOT NULL DEFAULT 5,
+      delay_max_seconds INTEGER NOT NULL DEFAULT 15,
       status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'processing', 'paused', 'completed', 'failed')),
       scheduled_at TEXT NOT NULL DEFAULT (datetime('now')),
       total_count INTEGER NOT NULL DEFAULT 0,
@@ -199,6 +200,10 @@ export function initDatabase() {
   const routerCols = db.prepare('PRAGMA table_info(mikrotik_routers)').all();
   if (!routerCols.some((c) => c.name === 'isolir_profile')) {
     db.exec("ALTER TABLE mikrotik_routers ADD COLUMN isolir_profile TEXT NOT NULL DEFAULT 'ISOLIR'");
+  }
+  const campaignCols = db.prepare('PRAGMA table_info(campaigns)').all();
+  if (!campaignCols.some((c) => c.name === 'delay_max_seconds')) {
+    db.exec('ALTER TABLE campaigns ADD COLUMN delay_max_seconds INTEGER NOT NULL DEFAULT 15');
   }
 
   // Seed default settings

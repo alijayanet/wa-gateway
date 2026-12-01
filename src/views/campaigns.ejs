@@ -41,13 +41,18 @@
           </div>
           <div class="row">
             <div class="col-6 form-group">
-              <label>Delay (detik)</label>
-              <input type="number" name="delay_seconds" class="form-control" min="1" value="5">
+              <label>Delay Min (detik)</label>
+              <input type="number" name="delay_seconds" class="form-control" min="2" value="5">
             </div>
             <div class="col-6 form-group">
-              <label>Jadwal (Opsional)</label>
-              <input type="datetime-local" name="scheduled_at" class="form-control">
+              <label>Delay Max (detik)</label>
+              <input type="number" name="delay_max_seconds" class="form-control" min="2" value="15">
             </div>
+          </div>
+          <div class="form-group">
+            <label>Jadwal (Opsional)</label>
+            <input type="datetime-local" name="scheduled_at" class="form-control">
+            <small class="text-muted">Jeda pengiriman diacak antara Min–Max detik + istirahat 30–45 detik tiap 20 pesan untuk menghindari blokir WhatsApp.</small>
           </div>
         </div>
         <div class="card-footer">

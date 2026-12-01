@@ -71,14 +71,20 @@ async function processCampaigns() {
         db.prepare('UPDATE campaigns SET failed_count = failed_count + 1 WHERE id = ?').run(campaign.id);
       }
 
-      const delayMs = Math.max(1, Number(campaign.delay_seconds || 5)) * 1000;
-      await sleep(delayMs);
+      const minSec = Math.max(1, Number(campaign.delay_seconds || 5));
+      const maxSec = Math.max(minSec, Number(campaign.delay_max_seconds || minSec));
+      const randomDelaySec = minSec + Math.random() * (maxSec - minSec);
+      await sleep(Math.round(randomDelaySec * 1000));
     }
 
     const remaining = db.prepare("SELECT COUNT(*) AS c FROM campaign_messages WHERE campaign_id = ? AND status = 'pending'")
       .get(campaign.id).c;
     if (remaining === 0) {
       db.prepare("UPDATE campaigns SET status = 'completed' WHERE id = ?").run(campaign.id);
+    } else {
+      // Cooldown antar batch 20 pesan (30-45 detik) untuk mengurangi risiko blokir WhatsApp
+      const cooldownSec = 30 + Math.floor(Math.random() * 16);
+      await sleep(cooldownSec * 1000);
     }
   } catch (err) {
     console.error('Blast worker error:', err.message);

@@ -258,6 +258,7 @@ router.post('/campaigns', upload.single('media'), (req, res) => {
   const messageType = req.body.message_type === 'media' ? 'media' : 'text';
   const messageText = String(req.body.message_text || '').trim();
   const delaySeconds = Math.max(1, Number(req.body.delay_seconds || 5));
+  const delayMaxSeconds = Math.max(delaySeconds, Number(req.body.delay_max_seconds || delaySeconds + 10));
   const scheduledAt = req.body.scheduled_at ? req.body.scheduled_at.replace('T', ' ') : null;
   const mediaPath = req.file ? req.file.path : '';
 
@@ -271,9 +272,9 @@ router.post('/campaigns', upload.single('media'), (req, res) => {
 
   const createTx = db.transaction(() => {
     const info = db.prepare(`
-      INSERT INTO campaigns (user_id, device_id, tag_id, name, message_type, message_text, media_path, delay_seconds, scheduled_at, total_count)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), ?)
-    `).run(req.user.id, deviceId, tagId, name, messageType, messageText, mediaPath, delaySeconds, scheduledAt, contacts.length);
+      INSERT INTO campaigns (user_id, device_id, tag_id, name, message_type, message_text, media_path, delay_seconds, delay_max_seconds, scheduled_at, total_count)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), ?)
+    `).run(req.user.id, deviceId, tagId, name, messageType, messageText, mediaPath, delaySeconds, delayMaxSeconds, scheduledAt, contacts.length);
 
     const campaignId = info.lastInsertRowid;
     const insertMsg = db.prepare('INSERT INTO campaign_messages (campaign_id, recipient_name, recipient_phone) VALUES (?, ?, ?)');
