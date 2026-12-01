@@ -163,6 +163,25 @@ async function handleIncomingMessage(deviceRow, msg, sock) {
   }
 }
 
+let cachedBaileysVersion = null;
+let cachedVersionAt = 0;
+
+async function getBaileysVersion() {
+  const now = Date.now();
+  if (cachedBaileysVersion && now - cachedVersionAt < 6 * 60 * 60 * 1000) {
+    return cachedBaileysVersion;
+  }
+  try {
+    const { version } = await fetchLatestBaileysVersion();
+    cachedBaileysVersion = version;
+    cachedVersionAt = now;
+    return version;
+  } catch (err) {
+    console.warn('[WA] fetchLatestBaileysVersion failed, using fallback:', err.message);
+    return cachedBaileysVersion || [2, 3000, 1015901307];
+  }
+}
+
 export async function connectDevice(phone, { usePairingCode = false } = {}) {
   const cleanPhone = normalizePhone(phone);
   const deviceRow = db.prepare('SELECT * FROM devices WHERE phone = ?').get(cleanPhone);
@@ -187,7 +206,7 @@ export async function connectDevice(phone, { usePairingCode = false } = {}) {
     fs.mkdirSync(sessionPath, { recursive: true });
 
     const { state, saveCreds } = await useMultiFileAuthState(sessionPath);
-    const { version } = await fetchLatestBaileysVersion();
+    const version = await getBaileysVersion();
 
     const sock = makeWASocket({
       version,
@@ -231,12 +250,15 @@ export async function connectDevice(phone, { usePairingCode = false } = {}) {
 
       if (connection === 'open') {
         connectingSet.delete(cleanPhone);
+        console.log(`[WA ${cleanPhone}] Connected`);
         updateDeviceStatus(cleanPhone, 'Connected');
       } else if (connection === 'close') {
         connectingSet.delete(cleanPhone);
         sockets.delete(cleanPhone);
 
         const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const reason = lastDisconnect?.error?.message || 'unknown';
+        console.warn(`[WA ${cleanPhone}] Closed (code=${statusCode}, reason=${reason})`);
         const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
 
         if (shouldReconnect) {
@@ -279,8 +301,21 @@ export async function connectDevice(phone, { usePairingCode = false } = {}) {
     return { status: true, message: 'Proses koneksi dimulai.' };
   } catch (err) {
     connectingSet.delete(cleanPhone);
+    console.error(`[WA ${cleanPhone}] Connect error:`, err.message);
     updateDeviceStatus(cleanPhone, 'Disconnected');
     emitDeviceEvent(cleanPhone, 'wa:error', { message: err.message });
+
+    const credsFile = path.join(config.sessionsDir, cleanPhone, 'creds.json');
+    if (fs.existsSync(credsFile)) {
+      try {
+        const creds = JSON.parse(fs.readFileSync(credsFile, 'utf8'));
+        if (creds?.registered) {
+          setTimeout(() => connectDevice(cleanPhone, { usePairingCode: false }), 10000);
+        }
+      } catch {
+        // ignore invalid creds
+      }
+    }
     return { status: false, message: err.message };
   }
 }
@@ -439,9 +474,23 @@ export async function fetchWhatsAppGroups(phone) {
 }
 
 export function restoreConnectedDevices() {
-  const rows = db.prepare("SELECT phone FROM devices WHERE status IN ('Connected', 'Connecting')").all();
+  const rows = db.prepare('SELECT phone, status FROM devices').all();
   for (const row of rows) {
-    connectDevice(row.phone, { usePairingCode: false });
+    if (row.status === 'Connected' || row.status === 'Connecting') {
+      connectDevice(row.phone, { usePairingCode: false });
+      continue;
+    }
+    const credsFile = path.join(config.sessionsDir, row.phone, 'creds.json');
+    if (fs.existsSync(credsFile)) {
+      try {
+        const creds = JSON.parse(fs.readFileSync(credsFile, 'utf8'));
+        if (creds?.registered) {
+          connectDevice(row.phone, { usePairingCode: false });
+        }
+      } catch {
+        // ignore invalid creds
+      }
+    }
   }
 }
 
