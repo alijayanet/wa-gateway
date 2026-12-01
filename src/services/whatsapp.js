@@ -8,6 +8,7 @@ import makeWASocket, {
   Browsers,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion,
   makeCacheableSignalKeyStore,
   useMultiFileAuthState,
   downloadContentFromMessage,
@@ -172,13 +173,20 @@ async function getBaileysVersion() {
     return cachedBaileysVersion;
   }
   try {
-    const { version } = await fetchLatestBaileysVersion();
+    const { version } = await fetchLatestWaWebVersion();
     cachedBaileysVersion = version;
     cachedVersionAt = now;
     return version;
-  } catch (err) {
-    console.warn('[WA] fetchLatestBaileysVersion failed, using fallback:', err.message);
-    return cachedBaileysVersion || [2, 3000, 1015901307];
+  } catch (err1) {
+    try {
+      const { version } = await fetchLatestBaileysVersion();
+      cachedBaileysVersion = version;
+      cachedVersionAt = now;
+      return version;
+    } catch (err2) {
+      console.warn('[WA] version fetch failed, using fallback:', err1.message, err2.message);
+      return cachedBaileysVersion || [2, 3000, 1056633114];
+    }
   }
 }
 
@@ -259,9 +267,19 @@ export async function connectDevice(phone, { usePairingCode = false } = {}) {
         const statusCode = lastDisconnect?.error?.output?.statusCode;
         const reason = lastDisconnect?.error?.message || 'unknown';
         console.warn(`[WA ${cleanPhone}] Closed (code=${statusCode}, reason=${reason})`);
-        const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
 
-        if (shouldReconnect) {
+        const isLoggedOut = statusCode === DisconnectReason.loggedOut;
+        const isUnregistered405 = statusCode === 405 && !sock.authState.creds.registered;
+
+        if (isLoggedOut || isUnregistered405) {
+          fs.rmSync(sessionPath, { recursive: true, force: true });
+          updateDeviceStatus(cleanPhone, 'Disconnected');
+          emitDeviceEvent(cleanPhone, 'wa:error', {
+            message: isLoggedOut
+              ? 'Sesi logout dari WhatsApp. Silakan scan ulang.'
+              : `Koneksi ditolak WhatsApp (405). Silakan refresh untuk QR baru.`,
+          });
+        } else {
           updateDeviceStatus(cleanPhone, 'Disconnected');
           setTimeout(() => {
             const stillExists = db.prepare('SELECT id FROM devices WHERE phone = ?').get(cleanPhone);
@@ -269,10 +287,6 @@ export async function connectDevice(phone, { usePairingCode = false } = {}) {
               connectDevice(cleanPhone, { usePairingCode: false });
             }
           }, 4000);
-        } else {
-          fs.rmSync(sessionPath, { recursive: true, force: true });
-          updateDeviceStatus(cleanPhone, 'Disconnected');
-          emitDeviceEvent(cleanPhone, 'wa:error', { message: 'Sesi logout dari WhatsApp. Silakan scan ulang.' });
         }
       }
     });
