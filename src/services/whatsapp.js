@@ -82,6 +82,44 @@ function extractTextFromMessage(msg) {
   );
 }
 
+async function resolveLidToPhone(jid, altJid, sock, devicePhone) {
+  if (!jid) return '';
+  if (!jid.endsWith('@lid')) {
+    return jid.replace(/@s\.whatsapp\.net|@g\.us/g, '').replace(/:.*$/, '');
+  }
+  if (altJid && altJid.endsWith('@s.whatsapp.net')) {
+    const pn = altJid.replace(/@s\.whatsapp\.net/g, '').replace(/:.*$/, '').replace(/\D/g, '');
+    if (pn) return pn;
+  }
+  try {
+    const lidMapping = sock?.signalRepository?.lidMapping;
+    if (lidMapping && typeof lidMapping.getPNForLID === 'function') {
+      const pnJid = await lidMapping.getPNForLID(jid);
+      if (pnJid) {
+        const pn = String(pnJid).replace(/@s\.whatsapp\.net/g, '').replace(/:.*$/, '').replace(/\D/g, '');
+        if (pn) return pn;
+      }
+    }
+  } catch {
+    // ignore and fallback to file mapping
+  }
+  try {
+    const lidDigits = jid.replace(/@lid/g, '').replace(/:.*$/, '').replace(/\D/g, '');
+    if (lidDigits) {
+      const mapFile = path.join(config.sessionsDir, normalizePhone(devicePhone), `lid-mapping-${lidDigits}_reverse.json`);
+      if (fs.existsSync(mapFile)) {
+        const raw = fs.readFileSync(mapFile, 'utf8');
+        const parsed = JSON.parse(raw);
+        const pn = String(parsed || '').replace(/\D/g, '');
+        if (pn) return pn;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return jid;
+}
+
 async function handleIncomingMessage(deviceRow, msg, sock) {
   if (!msg.message || msg.key.fromMe) return;
   const remoteJid = msg.key.remoteJid || '';
@@ -99,7 +137,18 @@ async function handleIncomingMessage(deviceRow, msg, sock) {
   }
 
   const text = extractTextFromMessage(msg).trim();
-  const sender = remoteJid.replace(/@s\.whatsapp\.net|@g\.us/g, '');
+  const isGroup = remoteJid.endsWith('@g.us');
+  const resolvedSender = isGroup
+    ? remoteJid.replace(/@g\.us/g, '')
+    : await resolveLidToPhone(remoteJid, msg.key.remoteJidAlt, sock, freshDevice.phone);
+  const participantRaw = msg.key.participant || '';
+  const resolvedParticipant = participantRaw
+    ? await resolveLidToPhone(participantRaw, msg.key.participantAlt, sock, freshDevice.phone)
+    : '';
+  const resolvedRemoteJid = (!isGroup && remoteJid.endsWith('@lid') && !resolvedSender.endsWith('@lid'))
+    ? `${resolvedSender}@s.whatsapp.net`
+    : remoteJid;
+  const sender = resolvedSender;
   logMessage({
     userId: freshDevice.user_id,
     deviceId: freshDevice.id,
@@ -150,11 +199,14 @@ async function handleIncomingMessage(deviceRow, msg, sock) {
         {
           device: freshDevice.phone,
           from: sender,
-          remoteJid,
+          from_lid: remoteJid.endsWith('@lid') ? remoteJid : undefined,
+          participant: resolvedParticipant || undefined,
+          participant_lid: participantRaw.endsWith('@lid') ? participantRaw : undefined,
+          remoteJid: resolvedRemoteJid,
           pushName: msg.pushName || '',
           message: text,
           timestamp: msg.messageTimestamp,
-          isGroup: remoteJid.endsWith('@g.us'),
+          isGroup,
         },
         { timeout: 8000 }
       );
