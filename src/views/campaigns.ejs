@@ -50,9 +50,9 @@
             </div>
           </div>
           <div class="form-group">
-            <label>Jadwal (Opsional)</label>
+            <label>Jadwal WIB (Opsional)</label>
             <input type="datetime-local" name="scheduled_at" class="form-control">
-            <small class="text-muted">Jeda pengiriman diacak antara Min–Max detik + istirahat 30–45 detik tiap 20 pesan untuk menghindari blokir WhatsApp.</small>
+            <small class="text-muted">Zona waktu otomatis memakai <b>Asia/Jakarta (WIB)</b>. Jeda pengiriman diacak antara Min–Max detik + istirahat 30–45 detik tiap 20 pesan.</small>
           </div>
         </div>
         <div class="card-footer">
@@ -87,7 +87,7 @@
               <tr>
                 <td>
                   <strong><%= c.name %></strong><br>
-                  <small class="text-muted">Jadwal: <%= c.scheduled_at %></small>
+                  <small class="text-muted">Jadwal: <%= new Date(c.scheduled_at.replace(' ', 'T') + 'Z').toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false }) %> WIB</small>
                 </td>
                 <td><code><%= c.device_phone || '-' %></code></td>
                 <td><%= c.tag_name || '-' %></td>

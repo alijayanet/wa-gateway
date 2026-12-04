@@ -251,6 +251,15 @@ router.get('/campaigns', (req, res) => {
   });
 });
 
+function parseWibToUtcSql(rawInput) {
+  const raw = String(rawInput || '').trim();
+  if (!raw) return null;
+  const normalized = raw.length === 16 ? `${raw}:00` : raw;
+  const dt = new Date(`${normalized.replace(' ', 'T')}+07:00`);
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt.toISOString().slice(0, 19).replace('T', ' ');
+}
+
 router.post('/campaigns', upload.single('media'), (req, res) => {
   const name = String(req.body.name || '').trim();
   const deviceId = Number(req.body.device_id);
@@ -259,7 +268,7 @@ router.post('/campaigns', upload.single('media'), (req, res) => {
   const messageText = String(req.body.message_text || '').trim();
   const delaySeconds = Math.max(1, Number(req.body.delay_seconds || 5));
   const delayMaxSeconds = Math.max(delaySeconds, Number(req.body.delay_max_seconds || delaySeconds + 10));
-  const scheduledAt = req.body.scheduled_at ? req.body.scheduled_at.replace('T', ' ') : null;
+  const scheduledAt = parseWibToUtcSql(req.body.scheduled_at);
   const mediaPath = req.file ? req.file.path : '';
 
   const device = db.prepare('SELECT id FROM devices WHERE id = ? AND user_id = ?').get(deviceId, req.user.id);
