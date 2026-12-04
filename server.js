@@ -20,6 +20,7 @@ import featureRoutes from './src/routes/features.js';
 import apiRoutes from './src/routes/api.js';
 import adminRoutes from './src/routes/admin.js';
 import mikrotikRoutes from './src/routes/mikrotik.js';
+import aiRoutes from './src/routes/ai.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -78,6 +79,7 @@ app.use(apiRoutes);
 app.use(authRoutes);
 app.use(deviceRoutes);
 app.use(featureRoutes);
+app.use(aiRoutes);
 app.use(adminRoutes);
 
 // 404 handler

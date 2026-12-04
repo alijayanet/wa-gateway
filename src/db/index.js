@@ -194,6 +194,35 @@ export function initDatabase() {
       PRIMARY KEY (router_id, secret_name),
       FOREIGN KEY (router_id) REFERENCES mikrotik_routers(id) ON DELETE CASCADE
     );
+
+    CREATE TABLE IF NOT EXISTS ai_agents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      device_id INTEGER NOT NULL UNIQUE,
+      is_enabled INTEGER NOT NULL DEFAULT 0,
+      provider TEXT NOT NULL DEFAULT 'gemini' CHECK(provider IN ('gemini', 'openai')),
+      base_url TEXT DEFAULT '',
+      model TEXT NOT NULL DEFAULT 'gemini-2.5-flash',
+      api_key_enc TEXT DEFAULT '',
+      system_prompt TEXT DEFAULT '',
+      group_mode TEXT NOT NULL DEFAULT 'private_only' CHECK(group_mode IN ('private_only', 'prefix', 'all')),
+      prefix TEXT NOT NULL DEFAULT '!ai',
+      max_history INTEGER NOT NULL DEFAULT 10,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_memories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      device_id INTEGER NOT NULL,
+      peer TEXT NOT NULL,
+      role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
+      content TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_ai_memories_device_peer ON ai_memories(device_id, peer, id DESC);
   `);
 
   // Safe migration for existing DBs

@@ -15,6 +15,7 @@ import makeWASocket, {
 } from 'baileys';
 import db from '../db/index.js';
 import { config } from '../config/env.js';
+import { askAiAgent, getAgentByDeviceId } from './aiAgent.js';
 
 const logger = pino({ level: 'silent' });
 const sockets = new Map();
@@ -160,6 +161,7 @@ async function handleIncomingMessage(deviceRow, msg, sock) {
   });
 
   // Check Auto-Reply rules
+  let autoReplied = false;
   if (text) {
     const rules = db.prepare('SELECT * FROM autoreplies WHERE device_id = ? AND is_active = 1').all(freshDevice.id);
     const lowerText = text.toLowerCase();
@@ -174,6 +176,7 @@ async function handleIncomingMessage(deviceRow, msg, sock) {
           } else if (rule.reply_text) {
             await sock.sendMessage(remoteJid, { text: rule.reply_text }, { quoted: msg });
           }
+          autoReplied = true;
           logMessage({
             userId: freshDevice.user_id,
             deviceId: freshDevice.id,
@@ -187,6 +190,39 @@ async function handleIncomingMessage(deviceRow, msg, sock) {
           console.error('Auto-reply error:', err.message);
         }
         break;
+      }
+    }
+  }
+
+  // Check AI Agent if no Auto-Reply rule matched
+  if (!autoReplied && text) {
+    const agent = getAgentByDeviceId(freshDevice.id);
+    if (agent && agent.is_enabled) {
+      try {
+        if (freshDevice.typing_indicator) {
+          await sock.sendPresenceUpdate('composing', remoteJid).catch(() => {});
+        }
+        const aiReply = await askAiAgent(agent, sender, text, {
+          isGroup,
+          senderName: msg.pushName || '',
+        });
+        if (aiReply) {
+          await sock.sendMessage(remoteJid, { text: aiReply }, { quoted: msg });
+          logMessage({
+            userId: freshDevice.user_id,
+            deviceId: freshDevice.id,
+            direction: 'outbound',
+            peer: sender,
+            type: 'ai',
+            content: aiReply,
+            status: 'sent',
+          });
+        }
+        if (freshDevice.typing_indicator) {
+          await sock.sendPresenceUpdate('paused', remoteJid).catch(() => {});
+        }
+      } catch (err) {
+        console.error(`AI Agent error (${freshDevice.phone}):`, err.message);
       }
     }
   }
